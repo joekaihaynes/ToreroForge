@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ToreroForge Expo Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* VOICE work: a live product demo shown to the client at the Senior Expo
+   IDEA two real browser windows of the shipped app, wired through the Node.js API to Supabase
+   PICTURE the two app windows side by side, the network and database console under them
+   COLOUR USD navy #173063 band, white app surfaces, gold #E1D4A1 and sky #71BEFF accents
+   TYPE Open Sans (matches the poster) + JetBrains Mono for requests, SQL and rows
+   LAYOUT laptop: steps bar, two windows, console split log | tables; phone: all stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1226);--ink:light-dark(#111522,#e8ecf6);--soft:light-dark(#5a6277,#a3acc2);--line:light-dark(#dfe3ec,#26304a);--card:light-dark(#ffffff,#121b33);--tint:light-dark(#eef2fa,#18223d);--navy:#173063;--gold:#E1D4A1;--sky:#71BEFF;--ok:light-dark(#127a4a,#5fd39a);--con:#0d1631;--coni:#dbe3f7}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 "Open Sans",system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.top{background:var(--navy);color:#fff;padding:20px max(4vw,16px) 18px;border-bottom:8px solid var(--sky)}
+.top h1{margin:0;font-size:clamp(26px,3.4vw,38px);line-height:1.05;font-weight:600;letter-spacing:-.02em}
+.top p{margin:6px 0 14px;color:#c9d3ea;max-width:78ch}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.steps{display:flex;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0;flex:1}
+.steps li{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.08);color:#c9d3ea;font-size:14px}
+.steps li b{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.15);font-size:12px}
+.steps li.now{background:var(--gold);color:#172142;font-weight:600}.steps li.now b{background:#172142;color:var(--gold)}
+.steps li.done{color:#fff}.steps li.done b{background:var(--sky);color:#0d1631}
+.btn{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid transparent;font-weight:600}
+.go{background:var(--gold);color:#172142}.go:hover{background:#efe4b8}.go:disabled{opacity:.6;cursor:default}
+.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}.ghost:hover{background:rgba(255,255,255,.08)}
+.wrap{padding:22px max(4vw,16px) 28px;display:grid;gap:22px}
+.stage{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.win{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden;display:flex;flex-direction:column;min-height:560px}
+.win.flash{animation:fl .9s ease-out}
+@keyframes fl{0%{box-shadow:0 0 0 4px var(--sky)}100%{box-shadow:0 0 0 0 transparent}}
+.chrome{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--tint);border-bottom:1px solid var(--line);font-size:13px;color:var(--soft)}
+.dots{display:flex;gap:6px}.dots i{width:10px;height:10px;border-radius:50%;background:var(--line)}
+.url{flex:1;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:3px 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who{font-weight:600;color:var(--ink);white-space:nowrap}
+.app{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.logo{display:grid;place-items:center;width:28px;height:28px;border-radius:6px;background:var(--navy);color:#fff;font-weight:700;font-size:12px}
+.app strong{flex:1}
+.bell{position:relative;width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);display:grid;place-items:center}
+.bell em{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#d6304a;color:#fff;font-style:normal;font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.inner{display:flex;flex:1}
+.nav{width:132px;flex:none;border-right:1px solid var(--line);padding:12px 8px;display:grid;gap:2px;align-content:start;font-size:13px}
+.nav span{padding:6px 8px;border-radius:6px;color:var(--soft)}
+.nav span.on{background:var(--tint);color:var(--ink);font-weight:600}
+.nav small{padding:10px 8px 2px;color:var(--soft);font-size:12px}
+.body{padding:16px;display:grid;gap:14px;align-content:start;flex:1}
+.hero{background:var(--navy);color:#fff;border-radius:10px;padding:16px 18px}
+.hero h3{margin:0;font-size:20px}.hero p{margin:4px 0 0;color:#c9d3ea;font-size:14px}
+h4{margin:0;font-size:16px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+input,textarea,select{font:16px "Open Sans",system-ui,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%}
+textarea{min-height:66px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font-size:13px;min-height:36px}
+.chip[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.tag{display:inline-block;font-size:12px;padding:2px 9px;border-radius:999px;background:var(--tint);color:var(--soft);margin:0 4px 4px 0}
+.tag.hit{background:var(--navy);color:#fff}
+.card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:6px}
+.card.new{border-color:var(--sky);box-shadow:0 0 0 2px color-mix(in srgb,var(--sky) 45%,transparent)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}
+.meta{font-size:13px;color:var(--soft)}
+.match{font-size:13px;font-weight:700;color:var(--ok);white-space:nowrap}
+.prim{background:var(--navy);color:#fff}.prim:hover{background:#21407f}
+.prim:disabled{opacity:.45;cursor:not-allowed}
+.sec{background:var(--card);color:var(--ink);border-color:var(--line)}
+.pill{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.pend{background:light-dark(#fff3cd,#3a3214);color:light-dark(#7a5a00,#f3d27a)}
+.acc{background:light-dark(#d8f3e5,#12382a);color:var(--ok)}
+.dec{background:light-dark(#fbe0e4,#3d1820);color:light-dark(#a3243a,#ff9aaa)}
+.hint{font-size:13px;color:var(--soft);margin:0}
+.toast{border-radius:10px;padding:10px 14px;background:light-dark(#d8f3e5,#12382a);color:var(--ok);font-weight:600}
+.notes{border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:grid;gap:4px;font-size:13px}
+.notes b{font-size:13px}
+.err{color:light-dark(#a3243a,#ff9aaa);font-size:13px;margin:0}
+.console{background:var(--con);color:var(--coni);border-radius:12px;overflow:hidden}
+.chead{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid #243156}
+.chead h2{margin:0;font-size:18px;color:#fff}
+.chead span{font-size:13px;color:#93a1c6}
+.path{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 16px;border-bottom:1px solid #243156;font-size:13px;color:#c9d3ea}
+.path span{padding:3px 10px;border-radius:6px;background:#111d3f;border:1px solid #243156}
+.path i{font-style:normal;color:var(--sky)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+.log{padding:12px 16px;border-right:1px solid #243156;max-height:560px;overflow-y:auto;display:grid;gap:10px;align-content:start}
+.ent{border:1px solid #243156;border-radius:8px;padding:9px 11px;background:#111d3f}
+.ent.latest{border-color:var(--sky)}
+.eh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:13px}
+.eh time{color:#93a1c6;font-family:"JetBrains Mono",monospace;font-size:12px}
+.eh b{color:#fff}
+.dir{font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:#243156;color:var(--sky)}
+.dir.ev{background:var(--gold);color:#172142}
+.st{margin-left:auto;font-family:"JetBrains Mono",monospace;font-size:12px;color:#7fe0ae}
+.st.bad{color:#ff9aaa}
+.mw{margin-top:6px;font-size:12.5px;color:#7fe0ae}
+.lbl{display:block;margin-top:8px;font-size:12px;color:#93a1c6}
+pre{margin:4px 0 0;font:12.5px/1.5 "JetBrains Mono",monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#dbe3f7}
+details summary{cursor:pointer;font-size:12px;color:#93a1c6;margin-top:6px}
+.empty{color:#93a1c6;font-size:14px;padding:6px 0}
+.tbl{padding:12px 16px;display:grid;gap:10px;align-content:start}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tab{background:#111d3f;color:#c9d3ea;border:1px solid #243156;border-radius:6px;padding:5px 10px;font:12.5px "JetBrains Mono",monospace;min-height:34px}
+.tab[aria-selected=true]{background:var(--sky);color:#0d1631;border-color:var(--sky);font-weight:600}
+.tab sup{font-size:11px;margin-left:3px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font:12.5px/1.45 "JetBrains Mono",monospace}
+th{text-align:left;color:#93a1c6;font-weight:600;border-bottom:1px solid #243156;padding:6px 8px;white-space:nowrap}
+td{padding:6px 8px;border-bottom:1px solid #1b2749;vertical-align:top;white-space:nowrap}
+tr.fresh td{background:rgba(113,190,255,.16);color:#fff}
+.note{font-size:13px;color:var(--soft);margin:0}
+@media(max-width:1100px){.split{grid-template-columns:minmax(0,1fr)}.log{border-right:0;border-bottom:1px solid #243156;max-height:420px}}
+@media(max-width:1180px){.nav{display:none}}
+@media(max-width:820px){.stage{grid-template-columns:minmax(0,1fr)}.win{min-height:0}}
+@media(prefers-reduced-motion:reduce){.win.flash{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+<h1>ToreroForge live demo</h1>
+<p>Two users on two devices share one system. Every request goes from the browser to our Node.js API, through the auth middleware, and into Supabase PostgreSQL. Press Next step, or click inside either window yourself.</p>
+<div class="bar">
+<ol class="steps" id="steps"></ol>
+<button class="btn go" id="next" type="button">Next step</button>
+<button class="btn ghost" id="reset" type="button">Reset demo</button>
+</div>
+</header>
+
+<div class="wrap">
+<div class="stage">
+<section class="win" id="stuWin" aria-label="Student browser window">
+<div class="chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="url" id="stuUrl">toreroforge.vercel.app/login</span><span class="who">Maya · student</span></div>
+<div class="app"><span class="logo" aria-hidden="true">TF</span><strong>ToreroForge</strong><button class="bell" id="stuBell" type="button" aria-label="Maya's notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg></button></div>
+<div class="inner"><nav class="nav" id="stuNav" aria-label="Maya's app menu"></nav><div class="body" id="stu"></div></div>
+</section>
+<section class="win" id="facWin" aria-label="Faculty browser window">
+<div class="chrome"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="url" id="facUrl">toreroforge.vercel.app/projects/new</span><span class="who">Dr. Brooks · faculty</span></div>
+<div class="app"><span class="logo" aria-hidden="true">TF</span><strong>ToreroForge</strong><button class="bell" id="facBell" type="button" aria-label="Dr. Brooks's notifications"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10 21a2 2 0 0 0 4 0"/></svg></button></div>
+<div class="inner"><nav class="nav" id="facNav" aria-label="Dr. Brooks's app menu"></nav><div class="body" id="fac"></div></div>
+</section>
+</div>
+
+<section class="console" aria-label="Network and database console">
+<div class="chead"><h2>What moved between the apps, the API and the database</h2><span id="count">0 requests</span></div>
+<div class="path"><span>React web app (Vercel)</span><i>→ HTTPS JSON →</i><span>Auth middleware (2A)</span><i>→</i><span>Node.js / Express modules (2B–2G)</span><i>→ SQL →</i><span>Supabase PostgreSQL</span></div>
+<div class="split">
+<div class="log" id="log" aria-live="polite"></div>
+<div class="tbl"><div class="tabs" id="tabs" role="tablist"></div><div class="scroll" id="table"></div></div>
+</div>
+</section>
+<p class="note">Simulated demo: people, projects, IDs and tokens are sample data, and nothing is sent to a real server. Table and column names follow the ToreroForge data model.</p>
+</div>
+
+<script>
+/*
+  NOTE FOR THE TEAM: two places where our own documents disagree, so the demo can't match all of them.
+
+  1. Matching only uses skills.
+     The component specs (Week 3, 2D) say matching compares skills, interests and school,
+     but the schema (Design Phase, Section 2) has no interests or school columns.
+     This demo stays consistent with the schema. The team should either add those columns
+     or drop interests and school from the poster's Algorithms section.
+     See the "MATCHING" comment in post().
+
+  2. When a team gets created.
+     Our documents don't say when a Teams row is created, so this demo creates the team
+     when the first applicant is accepted. Change it if the team decided otherwise.
+     See the "TEAM CREATION" comment in decide().
+*/
+{
+const SK=[['s-01','React','Software'],['s-02','JavaScript','Software'],['s-03','Node.js','Software'],['s-04','Python','Software'],['s-05','UX Design','Design'],['s-06','Figma','Design'],['s-07','Data Analysis','Data'],['s-08','Marketing','Business']];
+const name=id=>SK.find(s=>s[0]===id)[1];
+const STEPS=['Maya logs in','Dr. Brooks posts a project','Maya applies to join','Dr. Brooks accepts Maya'];
+const AUTO={email:'maya.ruiz@sandiego.edu',pass:'Torero2027!',title:'Campus Food Rescue App',desc:'An app that alerts students when dining halls and events have leftover food to pick up.',cat:'Software',skills:['s-01','s-03','s-05','s-06'],msg:'I build in React and designed two apps in Figma. I would love to work on the student-facing screens.'};
+const COLS={users:['user_id','email','full_name','role','major','graduation_year'],skills:['skill_id','skill_name','category'],user_skills:['user_id','skill_id','proficiency_level'],projects:['project_id','creator_id','title','category','status','created_at'],project_skills:['project_id','skill_id'],match_scores:['user_id','project_id','score','calculated_at'],applications:['application_id','project_id','applicant_id','status','message','applied_at'],notifications:['notification_id','user_id','message','is_read','created_at'],teams:['team_id','project_id','team_name','created_at'],team_members:['team_id','user_id','role','joined_at']};
+const JWT='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1LW1heWEi…';
+let st,tab='users',timer=null;
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const now=()=>{const d=new Date();return [d.getHours(),d.getMinutes(),d.getSeconds()].map(n=>String(n).padStart(2,'0')).join(':')};
+function fresh(){
+return{step:0,logged:false,busy:false,err:{},form:{email:'',pass:'',title:'',desc:'',cat:'Software',skills:[],msg:''},toast:'',stuBell:0,facBell:0,log:[],hot:{},db:{
+users:[{user_id:'u-maya',email:'maya.ruiz@sandiego.edu',full_name:'Maya Ruiz',role:'student',major:'Computer Science',graduation_year:2027},{user_id:'u-brooks',email:'abrooks@sandiego.edu',full_name:'Dr. Alan Brooks',role:'faculty',major:'Engineering',graduation_year:''},{user_id:'u-jordan',email:'jdavis@sandiego.edu',full_name:'Jordan Davis',role:'student',major:'Business',graduation_year:2026}],
+skills:SK.map(s=>({skill_id:s[0],skill_name:s[1],category:s[2]})),
+user_skills:[['u-maya','s-01','advanced'],['u-maya','s-02','advanced'],['u-maya','s-05','intermediate'],['u-maya','s-06','intermediate'],['u-jordan','s-07','intermediate'],['u-jordan','s-08','advanced']].map(r=>({user_id:r[0],skill_id:r[1],proficiency_level:r[2]})),
+projects:[{project_id:'p-01',creator_id:'u-jordan',title:'Torero Study Buddy',description:'Pairs students in the same class for weekly study sessions.',category:'Software',status:'open',created_at:'Nov 30'}],
+project_skills:[{project_id:'p-01',skill_id:'s-04'},{project_id:'p-01',skill_id:'s-07'},{project_id:'p-01',skill_id:'s-02'}],
+match_scores:[{user_id:'u-maya',project_id:'p-01',score:1,calculated_at:'Nov 30'},{user_id:'u-jordan',project_id:'p-01',score:1,calculated_at:'Nov 30'}],
+applications:[],notifications:[],teams:[],team_members:[]}};
+}
+function pulse(id){const w=$(id);w.classList.remove('flash');void w.offsetWidth;w.classList.add('flash')}
+function log(e){st.log.unshift(Object.assign({t:now()},e))}
+function mark(table,keys){st.hot[table]=(st.hot[table]||[]).concat(keys);tab=table}
+const pSkills=pid=>st.db.project_skills.filter(r=>r.project_id===pid).map(r=>r.skill_id);
+const uSkills=uid=>st.db.user_skills.filter(r=>r.user_id===uid).map(r=>r.skill_id);
+const score=(uid,pid)=>(st.db.match_scores.find(m=>m.user_id===uid&&m.project_id===pid)||{}).score;
+const P2=()=>st.db.projects.find(p=>p.project_id==='p-02');
+function feedJSON(){return st.db.projects.filter(p=>p.status==='open').map(p=>({project_id:p.project_id,title:p.title,score:score('u-maya',p.project_id)})).sort((a,b)=>b.score-a.score)}
+
+function login(){
+if(st.step!==0||st.busy)return;
+const f=st.form;st.err={};
+if(!/@sandiego\.edu$/i.test(f.email)){st.err.login='Only USD accounts can sign in. Use a @sandiego.edu email.';return render()}
+if(f.pass.length<8){st.err.login='Password must be at least 8 characters.';return render()}
+st.hot={};
+log({kind:'auth',who:"Maya's browser → Supabase Auth",http:`supabase.auth.signInWithPassword({\n  email: '${f.email}', password: '••••••••'\n})`,status:'200 OK',json:{access_token:JWT,token_type:'bearer',expires_in:3600,user:{id:'u-maya',email:f.email}}});
+log({kind:'req',who:"Maya's browser → Node.js API",http:`GET /api/feed\nAuthorization: Bearer ${JWT.slice(0,24)}…`,mw:'Auth middleware (2A): token valid · user u-maya · role student',sqlLabel:'Feed (2C) → data access layer → Supabase PostgreSQL',sql:"SELECT p.*, m.score\nFROM projects p\nJOIN match_scores m ON m.project_id = p.project_id\nWHERE p.status = 'open' AND m.user_id = 'u-maya'\nORDER BY m.score DESC;",status:'200 OK',json:feedJSON()});
+st.logged=true;st.step=1;mark('users',['u-maya']);pulse('stuWin');render();
+}
+function post(){
+if(st.step!==1||st.busy)return;
+const f=st.form;st.err={};
+if(!f.title.trim()){st.err.post='Give the project a title.';return render()}
+if(!f.skills.length){st.err.post='Pick at least one required skill.';return render()}
+st.hot={};const t=now();
+const p={project_id:'p-02',creator_id:'u-brooks',title:f.title.trim(),description:f.desc.trim(),category:f.cat,status:'open',created_at:t};
+st.db.projects.push(p);f.skills.forEach(s=>st.db.project_skills.push({project_id:'p-02',skill_id:s}));
+log({kind:'req',who:"Dr. Brooks's browser → Node.js API",http:`POST /api/projects\nAuthorization: Bearer eyJhbGciOi…\n{ "title": "${p.title}", "category": "${p.category}",\n  "skill_ids": [${f.skills.map(s=>'"'+s+'"').join(', ')}] }`,mw:'Auth middleware (2A): token valid · user u-brooks · role faculty (allowed to post)',sqlLabel:'Feed (2C) → Supabase PostgreSQL',sql:`INSERT INTO projects (creator_id, title, description, category, status)\nVALUES ('u-brooks', '${p.title}', '…', '${p.category}', 'open')\nRETURNING project_id;   -- p-02\n\nINSERT INTO project_skills (project_id, skill_id) VALUES\n${f.skills.map(s=>`  ('p-02', '${s}')   -- ${name(s)}`).join(',\n')};`,status:'201 Created',json:{project_id:'p-02',title:p.title,status:'open'}});
+// MATCHING: the specs say compare skills, interests and school, but the schema has no
+// interests or school columns, so the score is only the number of required skills each
+// student has. Add those columns (or update the poster) to make the two agree.
+const rows=st.db.users.filter(u=>u.role==='student').map(u=>{const hits=pSkills('p-02').filter(s=>uSkills(u.user_id).includes(s));return{user_id:u.user_id,project_id:'p-02',score:hits.length,calculated_at:t,hits}});
+rows.forEach(r=>st.db.match_scores.push({user_id:r.user_id,project_id:r.project_id,score:r.score,calculated_at:r.calculated_at}));
+log({kind:'ev',who:'Matching engine (2D) · background job',http:'Event: project p-02 created → recalculate match scores',sqlLabel:'Rule-based: count the required skills each student has',sql:`INSERT INTO match_scores (user_id, project_id, score) VALUES\n${rows.map(r=>`  ('${r.user_id}', 'p-02', ${r.score})   -- ${r.hits.length?r.hits.map(name).join(', '):'no shared skills'}`).join(',\n')}\nON CONFLICT (user_id, project_id) DO UPDATE SET score = EXCLUDED.score;`,status:'done',json:rows.map(r=>({user_id:r.user_id,score:r.score}))});
+const matched=rows.filter(r=>r.score>0);
+matched.forEach((r,i)=>st.db.notifications.push({notification_id:'n-0'+(st.db.notifications.length+1),user_id:r.user_id,message:'New project matches your skills: '+p.title,is_read:false,created_at:t}));
+log({kind:'ev',who:'Notifications (2G)',http:'Event: new project posted → notify students whose skills match',sql:`INSERT INTO notifications (user_id, message) VALUES\n${matched.map(r=>`  ('${r.user_id}', 'New project matches your skills: ${p.title}')`).join(',\n')||'  -- no matching students'};`,status:'done',json:{notified:matched.map(r=>r.user_id)}});
+mark('projects',['p-02']);mark('project_skills',f.skills.map(s=>'p-02|'+s));mark('match_scores',rows.map(r=>r.user_id+'|p-02'));mark('notifications',st.db.notifications.map(n=>n.notification_id));tab='match_scores';
+st.step=2;st.busy=true;pulse('facWin');render();
+timer=setTimeout(()=>{
+st.stuBell=st.db.notifications.filter(n=>n.user_id==='u-maya'&&!n.is_read).length;
+log({kind:'req',who:"Maya's browser → Node.js API (in-app check)",http:'GET /api/notifications?unread=true\nAuthorization: Bearer eyJhbGciOi…',mw:'Auth middleware (2A): token valid · user u-maya · role student',sql:"SELECT * FROM notifications\nWHERE user_id = 'u-maya' AND is_read = false;",status:'200 OK',json:st.db.notifications.filter(n=>n.user_id==='u-maya')});
+log({kind:'req',who:"Maya's browser → Node.js API",http:'GET /api/feed\nAuthorization: Bearer eyJhbGciOi…',mw:'Auth middleware (2A): token valid · user u-maya · role student',sql:"SELECT p.*, m.score FROM projects p\nJOIN match_scores m ON m.project_id = p.project_id\nWHERE p.status = 'open' AND m.user_id = 'u-maya'\nORDER BY m.score DESC;",status:'200 OK',json:feedJSON()});
+st.busy=false;st.fresh=true;pulse('stuWin');render();
+},1100);
+}
+function apply(){
+if(st.step!==2||st.busy||!P2())return;
+st.hot={};const t=now();const p=P2();
+const msg=st.form.msg.trim()||'I would like to join this project.';
+st.db.applications.push({application_id:'a-01',project_id:'p-02',applicant_id:'u-maya',status:'pending',message:msg,applied_at:t});
+log({kind:'req',who:"Maya's browser → Node.js API",http:`POST /api/projects/p-02/applications\nAuthorization: Bearer eyJhbGciOi…\n{ "message": "${msg.slice(0,46)}${msg.length>46?'…':''}" }`,mw:'Auth middleware (2A): token valid · user u-maya · role student',sqlLabel:'Feed (2C): check the project is still open, then save',sql:`SELECT status FROM projects WHERE project_id = 'p-02';   -- 'open' ✓\n\nINSERT INTO applications (project_id, applicant_id, status, message)\nVALUES ('p-02', 'u-maya', 'pending', '…');\n-- UNIQUE (project_id, applicant_id) blocks a second application`,status:'201 Created',json:{application_id:'a-01',status:'pending'}});
+const nid='n-0'+(st.db.notifications.length+1);
+st.db.notifications.push({notification_id:nid,user_id:'u-brooks',message:'Maya Ruiz applied to '+p.title,is_read:false,created_at:t});
+log({kind:'ev',who:'Notifications (2G)',http:'Event: application submitted → notify the project owner',sql:`INSERT INTO notifications (user_id, message)\nVALUES ('u-brooks', 'Maya Ruiz applied to ${p.title}');`,status:'done',json:{notification_id:nid,user_id:'u-brooks'}});
+st.facBell=1;
+mark('notifications',[nid]);mark('applications',['a-01']);
+st.step=3;pulse('stuWin');pulse('facWin');render();
+}
+function decide(ok){
+if(st.step!==3)return;
+st.hot={};const t=now();const p=P2();const a=st.db.applications[0];a.status=ok?'accepted':'declined';
+let sql=`UPDATE applications SET status = '${a.status}', updated_at = now()\nWHERE application_id = 'a-01';`;
+if(ok){
+// TEAM CREATION: our documents don't say when a Teams row is created, so the team is
+// created when the first applicant is accepted. If the team decides it should be created
+// when the project is posted, move this INSERT into post().
+if(!st.db.teams.length){st.db.teams.push({team_id:'t-01',project_id:'p-02',team_name:p.title+' Team',created_at:t});st.db.team_members.push({team_id:'t-01',user_id:'u-brooks',role:'owner',joined_at:t})}
+st.db.team_members.push({team_id:'t-01',user_id:'u-maya',role:'member',joined_at:t});
+sql+=`\n\nINSERT INTO teams (project_id, team_name)\nVALUES ('p-02', '${p.title} Team') RETURNING team_id;   -- t-01\n\nINSERT INTO team_members (team_id, user_id, role) VALUES\n  ('t-01', 'u-brooks', 'owner'),\n  ('t-01', 'u-maya', 'member');`;
+mark('teams',['t-01']);mark('team_members',['t-01|u-brooks','t-01|u-maya']);
+}
+log({kind:'req',who:"Dr. Brooks's browser → Node.js API",http:`PATCH /api/applications/a-01\nAuthorization: Bearer eyJhbGciOi…\n{ "status": "${a.status}" }`,mw:'Auth middleware (2A): token valid · user u-brooks · owner of project p-02',sql,status:'200 OK',json:{application_id:'a-01',status:a.status}});
+const m=ok?'You were accepted to '+p.title+'!':'Your application to '+p.title+' was declined.';
+const nid='n-0'+(st.db.notifications.length+1);
+st.db.notifications.push({notification_id:nid,user_id:'u-maya',message:m,is_read:false,created_at:t});
+log({kind:'ev',who:'Notifications (2G)',http:`Event: application ${a.status} → notify the student`,sql:`INSERT INTO notifications (user_id, message)\nVALUES ('u-maya', '${m}');`,status:'done',json:{notification_id:nid,user_id:'u-maya'}});
+mark('notifications',[nid]);mark('applications',['a-01']);
+st.stuBell=st.db.notifications.filter(n=>n.user_id==='u-maya').length;st.toast=m;
+st.step=4;pulse('facWin');pulse('stuWin');render();
+}
+function next(){
+const f=st.form;if(st.busy)return;
+if(st.step===0){f.email=AUTO.email;f.pass=AUTO.pass;render();setTimeout(login,350)}
+else if(st.step===1){f.title=AUTO.title;f.desc=AUTO.desc;f.cat=AUTO.cat;f.skills=AUTO.skills.slice();render();setTimeout(post,450)}
+else if(st.step===2){f.msg=AUTO.msg;render();setTimeout(apply,450)}
+else if(st.step===3)decide(true);
+}
+
+function navHTML(on,fac){
+const a=fac?['Project Feed','Competitions','Workshops','Campus Resources']:['Project Feed','Competitions','Workshops','Campus Resources'];
+const b=fac?['My Projects','Create Project','Applicants','My Profile']:['My Teams','Applications','My Profile','Saved Projects'];
+return '<small>Discover</small>'+a.map(x=>`<span class="${x===on?'on':''}">${x}</span>`).join('')+'<small>Your space</small>'+b.map(x=>`<span class="${x===on?'on':''}">${x}</span>`).join('');
+}
+function stuHTML(){
+if(!st.logged)return `<div class="hero"><h3>Welcome back, Torero</h3><p>Sign in with your USD account to see projects matched to your skills.</p></div>
+<form id="loginF" style="display:grid;gap:12px">
+<label for="em">USD email<input id="em" type="email" autocomplete="off" value="${esc(st.form.email)}" placeholder="name@sandiego.edu"></label>
+<label for="pw">Password<input id="pw" type="password" autocomplete="off" value="${esc(st.form.pass)}"></label>
+${st.err.login?`<p class="err">${esc(st.err.login)}</p>`:''}
+<button class="btn prim" type="submit">Log in</button></form>`;
+const my=uSkills('u-maya');const app=st.db.applications[0];
+const showNew=!!P2()&&!st.busy;
+const rows=st.db.projects.filter(p=>p.project_id!=='p-02'||showNew).map(p=>({p,s:score('u-maya',p.project_id)})).sort((a,b)=>b.s-a.s);
+const unread=st.db.notifications.filter(n=>n.user_id==='u-maya');
+return `${st.toast?`<div class="toast" role="status">${esc(st.toast)}</div>`:''}
+<div class="hero"><h3>Connect. Collaborate. Create.</h3><p>Hi Maya. Projects are ranked by how many of their required skills you have.</p></div>
+${showNew&&unread.length?`<div class="notes"><b>Notifications</b>${unread.slice().reverse().map(n=>`<span>${esc(n.message)}</span>`).join('')}</div>`:''}
+<div class="row"><h4>Project Feed</h4><span class="meta">Your skills: ${my.map(name).map(esc).join(', ')}</span></div>
+${st.step===1||st.busy?'<p class="hint">Your feed refreshes when the app checks for new notifications.</p>':''}
+${rows.map(({p,s})=>{const sk=pSkills(p.project_id);const isNew=p.project_id==='p-02';const owner=st.db.users.find(u=>u.user_id===p.creator_id);
+let act='';
+if(isNew){if(!app)act=`<label for="msg">Message to the project owner<textarea id="msg">${esc(st.form.msg)}</textarea></label><button class="btn prim" id="applyB" type="button">Apply to Join</button>`;
+else act=`<div class="row"><span class="meta">Application sent to ${esc(owner.full_name)}</span><span class="pill ${app.status==='pending'?'pend':app.status==='accepted'?'acc':'dec'}">${esc(app.status)}</span></div>`}
+return `<article class="card${isNew&&!app?' new':''}"><div class="row"><h4>${esc(p.title)}</h4><span class="match">${s} of ${sk.length} skills match</span></div>
+<span class="meta">${esc(owner.full_name)} · ${esc(p.category)}${isNew?' · just posted':''}</span><span>${esc(p.description)}</span>
+<div>${sk.map(id=>`<span class="tag${my.includes(id)?' hit':''}">${esc(name(id))}</span>`).join('')}</div>${act}</article>`}).join('')}`;
+}
+function facHTML(){
+const p=P2();
+if(!p){const f=st.form;return `<div class="hero"><h3>Create a project</h3><p>Students whose skills match are notified when you post.</p></div>
+<form id="postF" style="display:grid;gap:12px">
+<label for="pt">Project title<input id="pt" value="${esc(f.title)}" placeholder="What are you building?"></label>
+<label for="pd">Description<textarea id="pd">${esc(f.desc)}</textarea></label>
+<label for="pc">Category<select id="pc">${['Software','Engineering','Business','Design'].map(c=>`<option${c===f.cat?' selected':''}>${c}</option>`).join('')}</select></label>
+<div><span style="font-size:14px;font-weight:600">Required skills (from the skills list)</span><div class="chips" style="margin-top:6px">${SK.map(s=>`<button type="button" class="chip" data-sk="${s[0]}" aria-pressed="${f.skills.includes(s[0])}">${esc(s[1])}</button>`).join('')}</div></div>
+${st.err.post?`<p class="err">${esc(st.err.post)}</p>`:''}
+${st.step===0?'<p class="hint">Do step 1 first: log Maya in so she can see the project arrive.</p>':''}
+<button class="btn prim" type="submit" ${st.step===1?'':'disabled'}>Post project</button></form>`}
+const app=st.db.applications[0];
+const notes=st.db.notifications.filter(n=>n.user_id==='u-brooks');
+return `<div class="hero"><h3>${esc(p.title)}</h3><p>${esc(p.category)} · status: ${esc(p.status)}</p></div>
+${notes.length?`<div class="notes"><b>Notifications</b>${notes.map(n=>`<span>${esc(n.message)}</span>`).join('')}</div>`:''}
+<div>${pSkills('p-02').map(id=>`<span class="tag">${esc(name(id))}</span>`).join('')}</div>
+<h4>Applicants</h4>
+${!app?'<p class="hint">No applicants yet. Students whose skills match were notified and see this project in their feed.</p>':
+`<article class="card${app.status==='pending'?' new':''}"><div class="row"><h4>Maya Ruiz</h4><span class="pill ${app.status==='pending'?'pend':app.status==='accepted'?'acc':'dec'}">${esc(app.status)}</span></div>
+<span class="meta">Computer Science · class of 2027 · ${score('u-maya','p-02')} of ${pSkills('p-02').length} skills match</span><span>${esc(app.message)}</span>
+${app.status==='pending'?'<div class="row" style="justify-content:flex-start"><button class="btn prim" id="accB" type="button">Accept</button><button class="btn sec" id="decB" type="button">Decline</button></div>':''}</article>`}
+${st.db.team_members.length?`<div class="card"><h4>${esc(st.db.teams[0].team_name)}</h4><span class="meta">${st.db.team_members.map(m=>esc(st.db.users.find(u=>u.user_id===m.user_id).full_name)+' ('+esc(m.role)+')').join(', ')}</span></div>`:''}`;
+}
+function rowKey(t,r){return t==='project_skills'?r.project_id+'|'+r.skill_id:t==='user_skills'?r.user_id+'|'+r.skill_id:t==='match_scores'?r.user_id+'|'+r.project_id:t==='team_members'?r.team_id+'|'+r.user_id:r[COLS[t][0]]}
+function render(){
+$('steps').innerHTML=STEPS.map((s,i)=>`<li class="${i<st.step?'done':i===st.step?'now':''}"><b>${i<st.step?'✓':i+1}</b>${esc(s)}</li>`).join('');
+const nb=$('next');nb.textContent=st.step>=4?'Demo complete':st.busy?'Updating Maya’s app…':'Next: '+STEPS[st.step];nb.disabled=st.step>=4||st.busy;
+$('stuUrl').textContent='toreroforge.vercel.app/'+(st.logged?'feed':'login');
+$('facUrl').textContent='toreroforge.vercel.app/'+(P2()?'projects/p-02':'projects/new');
+$('stuNav').innerHTML=navHTML(st.logged?'Project Feed':'',false);$('facNav').innerHTML=navHTML(P2()?'My Projects':'Create Project',true);
+$('stu').innerHTML=stuHTML();$('fac').innerHTML=facHTML();
+[['stuBell',st.stuBell],['facBell',st.facBell]].forEach(([id,n])=>{const b=$(id);b.querySelector('em')?.remove();if(n)b.insertAdjacentHTML('beforeend',`<em>${n}</em>`)});
+const n=st.log.length;$('count').textContent=n+(n===1?' entry':' entries');
+const kinds={auth:['auth',''],req:['request',''],ev:['server event',' ev']};
+$('log').innerHTML=n?st.log.map((e,i)=>`<div class="ent${i===0?' latest':''}"><div class="eh"><time>${e.t}</time><span class="dir${kinds[e.kind][1]}">${kinds[e.kind][0]}</span><b>${esc(e.who)}</b><span class="st">${esc(e.status)}</span></div><pre>${esc(e.http)}</pre>${e.mw?`<div class="mw">✓ ${esc(e.mw)}</div>`:''}${e.sql?`<span class="lbl">${esc(e.sqlLabel||'Supabase PostgreSQL')}</span><pre>${esc(e.sql)}</pre>`:''}<details${i<2?' open':''}><summary>Response data</summary><pre>${esc(JSON.stringify(e.json,null,2))}</pre></details></div>`).join(''):'<p class="empty">No requests yet. Start with step 1 to log Maya in.</p>';
+$('tabs').innerHTML=Object.keys(COLS).map(t=>`<button class="tab" role="tab" type="button" data-tab="${t}" aria-selected="${t===tab}">${t}<sup>${st.db[t].length}</sup></button>`).join('');
+const hot=st.hot[tab]||[];
+$('table').innerHTML=st.db[tab].length?`<table><thead><tr>${COLS[tab].map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${st.db[tab].map(r=>`<tr class="${hot.includes(rowKey(tab,r))?'fresh':''}">${COLS[tab].map(c=>{const v=String(r[c]??'');return `<td>${esc(v.length>38?v.slice(0,38)+'…':v)}</td>`}).join('')}</tr>`).join('')}</tbody></table>`:'<p class="empty">No rows yet.</p>';
+}
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='loginF')login();if(e.target.id==='postF')post()});
+document.addEventListener('input',e=>{const f=st.form,id=e.target.id,v=e.target.value;if(id==='em')f.email=v;if(id==='pw')f.pass=v;if(id==='pt')f.title=v;if(id==='pd')f.desc=v;if(id==='msg')f.msg=v;if(id==='pc')f.cat=v});
+document.addEventListener('change',e=>{if(e.target.id==='pc')st.form.cat=e.target.value});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+if(b.dataset.sk){const s=b.dataset.sk,k=st.form.skills;st.form.skills=k.includes(s)?k.filter(x=>x!==s):k.concat(s);render();return}
+if(b.dataset.tab){tab=b.dataset.tab;render();return}
+if(b.id==='applyB')apply();if(b.id==='accB')decide(true);if(b.id==='decB')decide(false);
+if(b.id==='next')next();if(b.id==='reset'){clearTimeout(timer);st=fresh();tab='users';render()}});
+st=fresh();render();
+}
+</script>
+</body>
+</html>
